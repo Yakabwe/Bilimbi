@@ -2,198 +2,78 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Mini Shooter — Yakabwè</title>
   <style>
-    :root{
-      --hud-h: 56px;
-      --radius: 12px;
-
-      /* Taille LOGIQUE (petit + moins haut) */
-      --cw: 300;
-      --ch: 420;
-
-      /* Largeur max d'affichage sur la page */
-      --maxw: 340px;
-    }
-
-    html, body {
-      margin: 0;
-      height: 100%;
-      background: #0b0f1a;
-      overflow: hidden;              /* pas de scrollbars */
-      overscroll-behavior: none;     /* stop rebond */
-      touch-action: none;            /* stop scroll mobile */
-    }
-
-    .stage{
-      height: 100%;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-    }
-
-    /* Cadre = HUD + Canvas, responsive, garde le jeu entier */
-    .frame{
-      width: min(92vw, var(--maxw));
-      aspect-ratio: 300 / (420 + 56); /* 300 / 476 */
-      border-radius: var(--radius);
-      overflow: hidden;
+    html, body { margin: 0; height: 100%; background:#0b0f1a; }
+    .wrap { height: 100%; display:flex; align-items:center; justify-content:center; }
+    canvas { background:#070a12; border:1px solid rgba(255,255,255,.15); border-radius:12px; touch-action:none; }
+    .hud {
+      position: fixed; top: 12px; left: 12px;
+      color: #e8eefc; font: 14px/1.2 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: rgba(0,0,0,.35); padding: 10px 12px; border-radius: 12px;
       border: 1px solid rgba(255,255,255,.12);
-      background: rgba(0,0,0,.25);
+      user-select: none;
     }
-
-    .hud{
-      height: var(--hud-h);
-      padding: 10px 12px;
-      box-sizing: border-box;
-      color: #e8eefc;
-      font: 14px/1.2 system-ui, -apple-system, Segoe UI, Roboto, Arial;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      user-select:none;
-      background: rgba(0,0,0,.35);
-      border-bottom: 1px solid rgba(255,255,255,.10);
-      gap: 10px;
-    }
-
-    .hud .left {
-      display:flex;
-      gap: 10px;
-      align-items:center;
-      min-width: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .hud .right{
-      display:flex;
-      gap: 8px;
-      align-items:center;
-      flex-shrink: 0;
-    }
-
-    .hud small{
-      opacity:.8;
-      font-size:12px;
-      white-space: nowrap;
-    }
-
-    .btn{
-      appearance:none;
-      border: 1px solid rgba(255,255,255,.18);
-      background: rgba(255,255,255,.08);
-      color: #e8eefc;
-      padding: 8px 10px;
-      border-radius: 10px;
-      font: 700 12px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial;
-      cursor: pointer;
-    }
-    .btn:active{ transform: translateY(1px); }
-    .btn:focus{
-      outline: none;
-      box-shadow: 0 0 0 2px rgba(255,255,255,.18);
-    }
-
-    canvas{
-      display:block;
-      width: 100%;
-      height: calc(100% - var(--hud-h));
-      background: #070a12;
-      touch-action: none;
-    }
-
-    .overlay{
-      position: fixed; inset: 0;
-      display:none;
-      align-items:center; justify-content:center;
+    .hud b { font-weight: 700; }
+    .hint { opacity: .8; margin-top: 6px; font-size: 12px; }
+    .overlay {
+      position: fixed; inset: 0; display:none;
+      align-items:center; justify-content:center; text-align:center;
       background: rgba(0,0,0,.6);
       color:#fff; font: 16px system-ui;
-      padding: 18px;
+      padding: 24px;
     }
-    .overlay .card{
-      width: min(420px, 92vw);
+    .overlay .card {
       background: rgba(12,16,28,.95);
       border: 1px solid rgba(255,255,255,.14);
       border-radius: 16px;
-      padding: 16px;
-      text-align:center;
+      padding: 18px 18px 14px;
+      width: min(520px, 92vw);
       box-shadow: 0 20px 60px rgba(0,0,0,.4);
     }
-    .overlay h2{margin:0 0 10px; font-size:20px;}
-    .overlay input{
-      width:100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,.18);
-      background: rgba(255,255,255,.06);
-      color:#fff;
-      outline:none;
-      box-sizing:border-box;
-      margin: 10px 0 12px;
-    }
-    .overlay button{
-      width:100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 0;
-      background: #fff;
-      color:#0b0f1a;
-      font-weight:700;
-      cursor:pointer;
-    }
-    .overlay .small{opacity:.8; font-size:12px; margin-top:10px;}
+    .overlay h2 { margin: 0 0 10px; font-size: 20px; }
+    .overlay .small { opacity:.8; font-size: 12px; margin-top: 10px; }
   </style>
 </head>
 <body>
-  <div class="stage">
-    <div class="frame" aria-label="Jeu Yakabwè">
-      <div class="hud">
-        <div class="left">
-          <div>Score : <b id="score">0</b> • Vie : <b id="hp">3</b></div>
-        </div>
-        <div class="right">
-          <small>← → / Espace</small>
-          <button id="resetBtn" type="button" class="btn">Reset</button>
-        </div>
-      </div>
+  <div class="hud">
+    <div>Score : <b id="score">0</b> • Vie : <b id="hp">3</b></div>
+    <div class="hint">Clavier : ← → pour bouger, Espace pour tirer, R pour recommencer</div>
+    <div class="hint">Mobile : glisse ton doigt pour bouger, tape pour tirer</div>
+  </div>
 
-      <!-- Canvas petit et moins haut -->
-      <canvas id="c" width="300" height="420"></canvas>
-    </div>
+  <div class="wrap">
+    <canvas id="c" width="420" height="720"></canvas>
   </div>
 
   <div class="overlay" id="over">
     <div class="card">
       <h2>Game Over</h2>
       <div style="opacity:.9">Ton score : <b id="finalScore">0</b></div>
-      <input id="pseudo" maxlength="20" placeholder="Ton pseudo (max 20)" />
-      <button id="submit">Envoyer au Top</button>
-      <button id="replayBtn" type="button" class="btn" style="margin-top:10px;">Rejouer</button>
-      <div class="small">Ou bouton Reset en haut</div>
+      <div class="small">Notez votre score</div>
+      <div class="small">Descendez sur la page !</div>
+      <div class="small">Ensuite : R pour rejouer</div>
     </div>
   </div>
 
   <script>
+    // --- Canvas setup
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
 
+    // UI
     const scoreEl = document.getElementById("score");
     const hpEl = document.getElementById("hp");
     const overlay = document.getElementById("over");
     const finalScoreEl = document.getElementById("finalScore");
-    const pseudoEl = document.getElementById("pseudo");
-    const submitBtn = document.getElementById("submit");
-    const resetBtn = document.getElementById("resetBtn");
-    const replayBtn = document.getElementById("replayBtn");
 
+    // Game state
     let W = canvas.width, H = canvas.height;
     let keys = new Set();
     let running = true;
 
-    const player = { x: W/2, y: H-50, w: 42, h: 18, speed: 6, cooldown: 0, hp: 3 };
+    const player = { x: W/2, y: H-70, w: 44, h: 20, speed: 6, cooldown: 0, hp: 3 };
     let bullets = [];
     let enemies = [];
     let particles = [];
@@ -201,11 +81,13 @@
     let spawnTimer = 0;
     let difficulty = 1;
 
-    // bouteille (ennemi)
+    // --- Enemy image (bouteille)
     const bottleImg = new Image();
     bottleImg.src = "assets/bouteille.png";
     let bottleReady = false;
-    bottleImg.onload = () => bottleReady = true;
+
+    bottleImg.onload = () => { bottleReady = true; };
+    bottleImg.onerror = () => { console.warn("Image bouteille introuvable :", bottleImg.src); };
 
     function reset() {
       running = true;
@@ -221,25 +103,17 @@
       player.cooldown = 0;
       scoreEl.textContent = score;
       hpEl.textContent = player.hp;
-      pseudoEl.value = "";
-      submitBtn.textContent = "Envoyer au Top";
-      submitBtn.disabled = false;
     }
 
-    // Boutons reset/rejouer (mobile friendly)
-    resetBtn.addEventListener("click", () => reset());
-    replayBtn.addEventListener("click", () => reset());
-
-    // Clavier (desktop)
+    // --- Input (keyboard)
     window.addEventListener("keydown", (e) => {
       if (e.code === "KeyR") reset();
       keys.add(e.code);
       if (["ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
     }, { passive:false });
-
     window.addEventListener("keyup", (e) => keys.delete(e.code));
 
-    // Pointer (mobile/desktop)
+    // --- Input (touch/mouse)
     let pointerDown = false;
     let pointerX = null;
 
@@ -253,12 +127,10 @@
       pointerX = toCanvasX(e.clientX);
       shoot();
     });
-
     canvas.addEventListener("pointermove", (e) => {
       if (!pointerDown) return;
       pointerX = toCanvasX(e.clientX);
     });
-
     window.addEventListener("pointerup", () => {
       pointerDown = false;
       pointerX = null;
@@ -267,10 +139,11 @@
     function shoot() {
       if (!running) return;
       if (player.cooldown > 0) return;
-      bullets.push({ x: player.x, y: player.y - 16, r: 4, vy: -9 });
-      player.cooldown = 10;
+      bullets.push({ x: player.x, y: player.y - 18, r: 4, vy: -9 });
+      player.cooldown = 10; // frames
     }
 
+    // --- Game loop
     function tick() {
       update();
       draw();
@@ -280,63 +153,76 @@
     function update() {
       if (!running) return;
 
+      // Difficulty ramps with score
       difficulty = 1 + Math.floor(score / 400);
 
+      // Move
       if (keys.has("ArrowLeft")) player.x -= player.speed;
       if (keys.has("ArrowRight")) player.x += player.speed;
       if (keys.has("Space")) shoot();
 
-      if (pointerX !== null) player.x += (pointerX - player.x) * 0.25;
+      if (pointerX !== null) {
+        // Smooth follow finger
+        player.x += (pointerX - player.x) * 0.25;
+      }
 
+      // Clamp
       player.x = Math.max(player.w/2, Math.min(W - player.w/2, player.x));
+
+      // Cooldown
       if (player.cooldown > 0) player.cooldown--;
 
-      // spawn bouteilles
+      // Spawn enemies (bouteilles)
       spawnTimer--;
-      const baseSpawn = Math.max(18, 40 - difficulty * 4);
+      const baseSpawn = Math.max(18, 42 - difficulty * 4);
+
       if (spawnTimer <= 0) {
         spawnTimer = baseSpawn;
 
-        const w = 50;  // largeur bouteille
-        const h = 72;  // hauteur bouteille
+        // Une bouteille est plutôt "haute" que large
+        // Tu peux ajuster ces valeurs selon ton rendu.
+        const w = 50;
+        const h = 70;
 
         enemies.push({
           x: 24 + Math.random() * (W - 48),
           y: -50,
           w, h,
-          vy: 2.0 + Math.random() * 1.1 + difficulty * 0.22,
+          vy: 2.0 + Math.random() * 1.2 + difficulty * 0.25,
           hp: 1 + Math.floor(difficulty / 3)
         });
       }
 
-      // bullets
+      // Update bullets
       for (const b of bullets) b.y += b.vy;
       bullets = bullets.filter(b => b.y > -20);
 
-      // enemies
+      // Update enemies
       for (const en of enemies) en.y += en.vy;
 
-      // collisions bullets-enemies
+      // Collisions bullets-enemies
       for (let i = enemies.length - 1; i >= 0; i--) {
         const en = enemies[i];
+
         for (let j = bullets.length - 1; j >= 0; j--) {
           const b = bullets[j];
           if (circleRect(b.x, b.y, b.r, en.x - en.w/2, en.y - en.h/2, en.w, en.h)) {
             bullets.splice(j, 1);
             en.hp -= 1;
             burst(en.x, en.y, 8);
+
             if (en.hp <= 0) {
               enemies.splice(i, 1);
               score += 25;
               scoreEl.textContent = score;
-              burst(en.x, en.y, 16);
+              burst(en.x, en.y, 18);
             }
             break;
           }
         }
       }
 
-      // collisions enemies-player / sort de l'écran
+      // Collisions enemies-player / enemies reach bottom
       for (let i = enemies.length - 1; i >= 0; i--) {
         const en = enemies[i];
 
@@ -346,7 +232,7 @@
         )) {
           enemies.splice(i, 1);
           damage();
-          burst(player.x, player.y, 18);
+          burst(player.x, player.y, 25);
           continue;
         }
 
@@ -356,7 +242,7 @@
         }
       }
 
-      // particles
+      // Particles
       for (const p of particles) { p.x += p.vx; p.y += p.vy; p.life--; }
       particles = particles.filter(p => p.life > 0);
     }
@@ -371,99 +257,136 @@
       running = false;
       finalScoreEl.textContent = score;
       overlay.style.display = "flex";
-      pseudoEl.focus();
     }
 
+    // --- Drawing
     function draw() {
-      ctx.clearRect(0,0,W,H);
+      // background
+      ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = "#070a12";
-      ctx.fillRect(0,0,W,H);
+      ctx.fillRect(0, 0, W, H);
 
-      // grid
+      // soft grid
       ctx.globalAlpha = 0.08;
       ctx.strokeStyle = "#ffffff";
-      for (let x=0; x<=W; x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-      for (let y=0; y<=H; y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+      for (let x=0; x<=W; x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+      for (let y=0; y<=H; y+=40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
       ctx.globalAlpha = 1;
 
+      // player
       drawShip(player.x, player.y);
 
       // bullets
       ctx.fillStyle = "#e8eefc";
-      for (const b of bullets){
+      for (const b of bullets) {
         ctx.beginPath();
-        ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
         ctx.fill();
       }
 
-      // enemies bouteilles
-      for (const en of enemies){
-        const x = en.x - en.w/2;
-        const y = en.y - en.h/2;
-        if (bottleReady) ctx.drawImage(bottleImg, x, y, en.w, en.h);
-        else {
-          ctx.fillStyle="#ff6b6b";
-          ctx.fillRect(x,y,en.w,en.h);
+      // enemies (bouteilles)
+      for (const en of enemies) {
+        const x = en.x - en.w / 2;
+        const y = en.y - en.h / 2;
+
+        if (bottleReady) {
+          ctx.drawImage(bottleImg, x, y, en.w, en.h);
+        } else {
+          // fallback si image pas chargée
+          ctx.fillStyle = "#ff6b6b";
+          ctx.beginPath();
+          ctx.roundRect(x, y, en.w, en.h, 8);
+          ctx.fill();
+        }
+
+        // PV (si tu veux afficher)
+        if (en.hp > 1) {
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = "#0b0f1a";
+          ctx.font = "12px system-ui";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(en.hp), en.x, en.y);
+          ctx.globalAlpha = 1;
         }
       }
 
       // particles
-      for (const p of particles){
+      for (const p of particles) {
         ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.fillStyle="#fff";
-        ctx.fillRect(p.x,p.y,2,2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(p.x, p.y, 2, 2);
       }
       ctx.globalAlpha = 1;
     }
 
-    function drawShip(x,y){
+    function drawShip(x, y) {
       ctx.save();
-      ctx.translate(x,y);
-      ctx.fillStyle="#6ee7ff";
-      roundRect(ctx, -21,-9,42,18,9); ctx.fill();
-      ctx.fillStyle="rgba(0,0,0,.35)";
-      roundRect(ctx, -8,-5,16,10,5); ctx.fill();
+      ctx.translate(x, y);
+
+      // body
+      ctx.fillStyle = "#6ee7ff";
+      ctx.beginPath();
+      ctx.roundRect(-22, -10, 44, 20, 10);
+      ctx.fill();
+
+      // cockpit
+      ctx.fillStyle = "rgba(0,0,0,.35)";
+      ctx.beginPath();
+      ctx.roundRect(-8, -6, 16, 12, 6);
+      ctx.fill();
+
+      // thruster
+      ctx.fillStyle = "#ffffff";
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.roundRect(-10, 12, 20, 14, 7);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
       ctx.restore();
     }
 
-    function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh){
+    // --- Helpers
+    function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
       return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
     }
 
-    function circleRect(cx, cy, r, rx, ry, rw, rh){
-      const nx = Math.max(rx, Math.min(cx, rx + rw));
-      const ny = Math.max(ry, Math.min(cy, ry + rh));
-      const dx = cx - nx, dy = cy - ny;
+    function circleRect(cx, cy, r, rx, ry, rw, rh) {
+      const nearestX = Math.max(rx, Math.min(cx, rx + rw));
+      const nearestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - nearestX, dy = cy - nearestY;
       return (dx*dx + dy*dy) <= r*r;
     }
 
-    function burst(x,y,n){
-      for (let i=0;i<n;i++){
-        const a=Math.random()*Math.PI*2, s=0.7+Math.random()*2.2;
-        particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:16+Math.floor(Math.random()*16),maxLife:32});
+    function burst(x, y, n) {
+      for (let i=0; i<n; i++) {
+        const a = Math.random()*Math.PI*2;
+        const s = 0.7 + Math.random()*2.4;
+        particles.push({
+          x, y,
+          vx: Math.cos(a)*s,
+          vy: Math.sin(a)*s,
+          life: 18 + Math.floor(Math.random()*18),
+          maxLife: 36
+        });
       }
     }
 
-    function roundRect(c,x,y,w,h,r){
-      r = Math.min(r, w/2, h/2);
-      c.beginPath();
-      c.moveTo(x+r,y);
-      c.arcTo(x+w,y,x+w,y+h,r);
-      c.arcTo(x+w,y+h,x,y+h,r);
-      c.arcTo(x,y+h,x,y,r);
-      c.arcTo(x,y,x+w,y,r);
-      c.closePath();
-      return c;
+    // roundRect polyfill
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r){
+        r = Math.min(r, w/2, h/2);
+        this.beginPath();
+        this.moveTo(x+r,y);
+        this.arcTo(x+w,y, x+w,y+h, r);
+        this.arcTo(x+w,y+h, x,y+h, r);
+        this.arcTo(x,y+h, x,y, r);
+        this.arcTo(x,y, x+w,y, r);
+        this.closePath();
+        return this;
+      }
     }
-
-    // Envoi score (pour Wix)
-    submitBtn.addEventListener("click", () => {
-      const pseudo = (pseudoEl.value || "").trim().slice(0,20);
-      if (!pseudo) { pseudoEl.focus(); return; }
-      window.parent.postMessage({ type:"SCORE_SUBMIT", pseudo, score }, "*");
-      submitBtn.textContent = "Envoyé ✔";
-      submitBtn.disabled = true;
-    });
 
     reset();
     requestAnimationFrame(tick);
